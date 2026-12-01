@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better Yapper</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<link rel="stylesheet" href="/static/app.css">
+<style>
+  /* Hero: full screen with one link box. With body.compact it becomes a slim bar at the top. */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; text-align: center; gap: 28px;
+    min-height: calc(100dvh - 56px - 56px); padding: 24px 0 64px; view-transition-name: hero; }
+  .hero h1 { font: 700 clamp(40px, 6.2vw, 76px)/1.02 var(--display); letter-spacing: -.045em; margin: 0; max-width: 14ch; view-transition-name: hero-title; }
+  .hero .sub-copy { margin: 14px auto 0; color: var(--muted); font-size: clamp(17px, 1.6vw, 21px); max-width: 46ch; }
+  .hero > * { max-width: 100%; min-width: 0; }
+  .search { width: 100%; max-width: 760px; display: grid; gap: 12px; view-transition-name: hero-search; }
+  .search > label { font-size: 14px; font-weight: 600; color: var(--ink-2); text-align: left; padding-left: 22px; }
+  .pill-input { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 999px; padding: 8px 8px 8px 22px;
+    box-shadow: var(--shadow), inset 0 0 0 1px var(--line); transition: box-shadow .2s ease; }
+  .pill-input:focus-within { box-shadow: var(--shadow), inset 0 0 0 2px var(--accent); }
+  .pill-input > i { font-size: 26px; color: var(--rec); flex: none; }
+  .pill-input input { flex: 1 1 0; width: 0; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 19px var(--font); padding: 12px 0; outline: none; }
+  .pill-input input::placeholder { color: var(--muted); }
+  .pill-input button { padding: 14px 24px; font-size: 16px; }
+  .range { text-align: left; padding-left: 22px; }
+  .range summary { cursor: pointer; color: var(--accent); font-size: 15px; font-weight: 500; list-style: none; display: inline-flex; gap: 6px; align-items: center; }
+  .range summary::-webkit-details-marker { display: none; }
+  .range .fields { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-top: 12px; }
+  .field { display: grid; gap: 6px; }
+  .field label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .field input { font: 16px var(--font); padding: 10px 14px; border-radius: 12px; border: 0; background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); width: 110px; }
+  .field input:focus { outline: 3px solid var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .range .help { font-size: 13px; color: var(--muted); margin: 0 0 10px; }
+  .recent { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; max-width: min(900px, 100%); }
+  .recent .label { margin: 0 6px 0 0; }
+  .recent button { font-size: 14px; padding: 7px 14px; max-width: min(340px, 100%); min-width: 0; overflow: hidden; }
+  .recent button .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .progress { display: none; gap: 8px; text-align: left; padding: 0 22px; }
+  .progress.on { display: grid; }
+  .progress .bar { height: 4px; border-radius: 99px; overflow: hidden; background: var(--line); }
+  .progress .bar div { height: 100%; width: 0; background: var(--accent); border-radius: 99px; transition: width .6s ease; }
+  .progress .row { display: flex; justify-content: space-between; color: var(--ink-2); font-size: 14px; }
+  .err { color: var(--filler); margin: 0; text-align: left; padding-left: 22px; }
+
+  body.compact .hero { min-height: 0; padding: 0; grid-template-columns: auto minmax(0, 1fr); justify-items: stretch; align-items: center; text-align: left; gap: 24px; }
+  body.compact .hero h1 { font-size: 22px; letter-spacing: -.02em; max-width: none; white-space: nowrap; }
+  body.compact .hero .sub-copy, body.compact .recent, body.compact .search > label { display: none; }
+  body.compact .search { width: 100%; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+  body.compact .pill-input { padding: 5px 5px 5px 16px; }
+  body.compact .pill-input > i { font-size: 20px; }
+  body.compact .pill-input input { font-size: 15px; padding: 7px 0; }
+  body.compact .pill-input button { padding: 9px 16px; font-size: 14px; }
+  body.compact .range { padding: 0; }
+  body.compact .range[open] { grid-column: 1 / -1; }
+  body.compact .progress, body.compact .err { grid-column: 1 / -1; padding: 0 16px; }
+  @media (max-width: 760px) { nav .brand span.word { display: inline; } }
+  .sk-block { border-radius: var(--radius); background: linear-gradient(90deg, var(--line) 25%, color-mix(in srgb, var(--line) 35%, transparent) 50%, var(--line) 75%); background-size: 200% 100%; animation: shimmer 1.4s infinite linear; }
+  body.compact .hero { background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px 14px 24px; }
+  @media (max-width: 760px) {
+    .hero { min-height: calc(100dvh - 56px - 32px); gap: 22px; }
+    .pill-input { padding: 6px 6px 6px 16px; } .pill-input input { font-size: 16px; } .pill-input button { padding: 12px 16px; }
+    .search > label, .range, .err { padding-left: 16px; }
+    body.compact .hero { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px; }
+    body.compact .hero h1 { font-size: 17px; white-space: normal; }
+    body.compact .search { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
+    body.compact .range { padding-left: 16px; }
+  }
+  /* ---------- Landing look (GitHub-style): dark page, glow, big headline, product preview. Only before a talk is loaded. ---------- */
+  body:not(.compact) { --bg: #05060a; --surface: #10121a; --surface-2: #161923; --ink: #f0f3f8; --ink-2: #c4cad6; --muted: #8a93a3;
+    --line: rgba(255,255,255,.10); --accent: #2f8cff; --accent-soft: rgba(47,140,255,.18); --pause: #ffd060; --pause-bg: rgba(255,204,0,.16);
+    --good: #4cd17b; --good-bg: rgba(48,209,88,.16); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 24px 60px rgba(0,0,0,.5); color-scheme: dark; }
+  body:not(.compact) .hero { position: relative; isolation: isolate; min-height: 0; padding: clamp(40px, 9vh, 104px) 0 0; gap: 32px; }
+  body:not(.compact) .hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 52%; width: min(1500px, 140vw); height: 900px; transform: translateX(-50%); pointer-events: none;
+    background: radial-gradient(40% 45% at 30% 50%, rgba(120, 80, 255, .38), transparent 70%), radial-gradient(38% 42% at 70% 45%, rgba(47, 140, 255, .36), transparent 70%),
+      radial-gradient(30% 35% at 52% 70%, rgba(255, 92, 138, .26), transparent 70%); filter: blur(30px); }
+  body:not(.compact) .hero h1 { font-size: clamp(44px, 7.4vw, 96px); font-weight: 700; letter-spacing: -.055em; line-height: .98; max-width: 13ch; margin: 0 auto; }
+  body:not(.compact) .hero .sub-copy { margin-top: 22px; font-size: clamp(17px, 1.7vw, 22px); }
+  body:not(.compact) .search { max-width: 640px; }
+  body:not(.compact) .search > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  body:not(.compact) .pill-input { border-radius: 14px; padding: 6px 6px 6px 18px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+  body:not(.compact) .pill-input:focus-within { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px var(--accent-soft); }
+  body:not(.compact) .pill-input button { border-radius: 10px; padding: 14px 22px; }
+  body:not(.compact) .range, body:not(.compact) .err { text-align: center; padding-left: 0; }
+  body:not(.compact) .range .fields { justify-content: center; }
+  body:not(.compact) .field input { background: rgba(255,255,255,.06); }
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; font-size: 14px; color: var(--ink-2);
+    background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); margin-bottom: 26px; }
+  .eyebrow .tag { background: linear-gradient(90deg, #7a5cff, #2f8cff); color: #fff; font-weight: 600; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  .eyebrow:hover { background: rgba(255,255,255,.09); }
+  .eyebrow i { transition: transform .2s ease; } .eyebrow:hover i { transform: translateX(3px); }
+  body:not(.compact) .recent button { background: rgba(255,255,255,.05); }
+
+  /* Product walkthrough */
+  .walk { width: 100%; max-width: 1080px; display: grid; gap: 18px; margin-top: 20px; }
+  .walk-tabs { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }
+  .walk-tabs button { background: transparent; box-shadow: none; color: var(--muted); font-size: 15px; padding: 9px 16px; }
+  .walk-tabs button[aria-selected="true"] { color: var(--ink); background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+  .walk-win { text-align: left; border-radius: 18px; overflow: hidden; background: rgba(16,18,26,.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), 0 40px 120px rgba(0,0,0,.6);
+    backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); }
+  .walk-bar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+  .walk-bar span.d { width: 11px; height: 11px; border-radius: 50%; background: rgba(255,255,255,.14); }
+  .walk-bar .addr { margin-left: 10px; flex: 1; text-align: center; padding: 4px 12px; border-radius: 8px; background: rgba(255,255,255,.05); max-width: 420px; margin-inline: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .walk-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; padding: 20px; min-height: 340px; }
+  .walk-video { position: relative; border-radius: 12px; aspect-ratio: 16 / 9; overflow: hidden; align-self: start;
+    background: radial-gradient(60% 80% at 50% 35%, #3a3550, #12121a 70%); display: grid; place-items: center; }
+  .walk-video .person { width: 30%; aspect-ratio: 1 / 1.25; border-radius: 50% 50% 18% 18% / 42% 42% 18% 18%; background: linear-gradient(#5a5470, #2a2738); margin-top: 18%; }
+  .walk-video .cap { position: absolute; left: 6%; right: 6%; bottom: 8%; text-align: center; font: 600 clamp(14px, 1.7vw, 20px) var(--display); color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .walk-video .play { position: absolute; left: 14px; top: 14px; font-size: 13px; }
+  .walk-panel { display: none; align-content: start; gap: 14px; }
+  .walk-panel.on { display: grid; animation: rise .45s cubic-bezier(.16,1,.3,1); }
+  .walk-panel .line-big { font-size: clamp(20px, 2.2vw, 28px); min-height: 0; }
+  .walk-panel .line-big .w { color: var(--ink); }
+  .walk-panel .k { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0; }
+  .walk-panel .rhythm { margin-top: 0; }
+  .walk-panel .tiles { grid-template-columns: repeat(2, 1fr); grid-column: auto; }
+  .walk-panel .tile b { font-size: 22px; }
+  .walk-panel .tile span { font-size: 13px; color: var(--muted); }
+  .kar .w { animation: kar 6s infinite steps(1); }
+  @keyframes kar { 0% { color: var(--muted); } }
+  .walk-score { display: flex; gap: 18px; align-items: center; }
+  .walk-score .score-ring { width: 96px; height: 96px; flex: none; } .walk-score .score-ring div { width: 78px; height: 78px; font-size: 28px; }
+  .walk-score .score-ring small { margin-top: -12px; font-size: 11px; }
+  body.compact .eyebrow, body.compact .walk { display: none; }
+  @media (max-width: 760px) {
+    body:not(.compact) .hero { padding-top: 32px; gap: 24px; }
+    .walk-body { grid-template-columns: minmax(0, 1fr); padding: 14px; min-height: 0; }
+    .walk-bar .addr { display: none; }
+    .walk-tabs button { font-size: 14px; padding: 8px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .kar .w { animation: none; } .walk-panel.on { animation: none; } }
+
+  ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+
+  /* Player + guide */
+  /* Theatre layout: video + subtitle centred and as large as fits on screen together */
+  .watch { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .theatre { --subh: 268px; width: max(min(100%, 640px), min(100%, calc((100dvh - 56px - 40px - var(--subh)) * 16 / 9))); margin: 0 auto; scroll-margin-top: 72px; }
+  .player { border-radius: var(--radius); overflow: hidden; background: #0a0a0c; aspect-ratio: 16 / 9; box-shadow: var(--shadow); }
+  .player iframe, .player > div { width: 100%; height: 100%; display: block; border: 0; }
+  .sub { margin-top: 16px; padding: 18px 28px 20px; }
+  .sub-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .sub-top .label { margin: 0; }
+  .sub-top .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sub-top .controls button { padding: 7px 14px; font-size: 14px; }
+  button.on { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .line-big { font: 500 clamp(24px, 2.6vw, 34px)/1.5 var(--display); letter-spacing: -.02em; min-height: 3em; }
+  #nowLine { font-size: clamp(28px, 3.3vw, 52px); line-height: 1.35; text-align: center; min-height: 2.7em; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; column-gap: .28em; }
+  #nowLine .pz { font-size: .36em; align-self: center; }
+  .line-big .w { color: var(--muted); transition: color .12s ease; }
+  .line-big .w.past { color: var(--ink); }
+  .line-big .w.now { color: var(--ink); background: var(--accent-soft); border-radius: 8px; box-shadow: 0 0 0 4px var(--accent-soft); }
+  .w.e1 { font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .w.e2 { font-weight: 800; color: var(--accent) !important; text-decoration: underline; text-decoration-thickness: 4px; text-underline-offset: 6px; text-decoration-color: var(--accent); }
+  .line-big .w.e2:not(.past):not(.now) { opacity: .55; }
+  #prLine .w { color: var(--ink); }
+  #prLine .w.e2 { opacity: 1; }
+  .pz { display: inline-block; font: 700 .42em var(--font); color: var(--pause); background: var(--pause-bg); border-radius: 6px; padding: 2px 6px; vertical-align: .35em; margin: 0 2px; letter-spacing: 0; }
+  .rhythm { display: flex; align-items: flex-end; height: 44px; margin-top: 18px; position: relative; }
+  #nowRhythm { height: 44px; margin-top: 10px; }
+  .sub-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+  .sub-foot .label { margin: 0; white-space: nowrap; }
+  .sub-foot .legend { margin: 0; font-size: 13px; }
+  .sub-foot button { padding: 6px 12px; font-size: 13px; }
+  .sub .legend { justify-content: center; margin-top: 10px; font-size: 13px; }
+  .rhythm span { display: block; border-radius: 3px; background: color-mix(in srgb, var(--ink) 22%, transparent); min-width: 3px; }
+  .rhythm span.e1 { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+  .rhythm span.e2 { background: var(--accent); }
+  .rhythm span.gap { background: transparent; }
+  .rhythm .cursor { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); border-radius: 2px; left: 0; opacity: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .legend .w { font-size: 15px; }
+
+  .side { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.7fr); gap: 24px; align-items: start; }
+  .tiles.five { grid-template-columns: repeat(2, 1fr); }
+  .tiles.five .tile:first-child { grid-column: 1 / -1; }
+  .guide h3 { font: 600 15px var(--font); margin: 16px 0 4px; }
+  .guide h3:first-of-type { margin-top: 0; }
+  .guide p { margin: 0; color: var(--ink-2); font-size: 15px; }
+  .guide .lead { font: 500 19px/1.45 var(--display); color: var(--ink); letter-spacing: -.01em; margin-bottom: 8px; }
+  .guide details { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  .guide summary { cursor: pointer; font-size: 15px; font-weight: 500; color: var(--accent); }
+  .guide details h3:first-of-type { margin-top: 12px; }
+  .tip { padding: 12px 0; font-size: 15px; }
+  .tip + .tip { border-top: 1px solid var(--line); }
+  .tip q { display: block; color: var(--muted); font-style: italic; margin-top: 4px; }
+
+  /* Practice */
+  #practice { scroll-margin-top: 72px; }
+  .pr-grid { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 28px; }
+  .pr-hints { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
+  .hint-chip { font-size: 14px; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
+  .hint-chip b { color: var(--ink); }
+  .pr-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .rec-btn { background: var(--rec) !important; color: #fff !important; box-shadow: none !important; }
+  .self { border-radius: var(--radius-sm); overflow: hidden; background: #0a0a0c; aspect-ratio: 3 / 4; position: relative; }
+  .self video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+  .self .pill { position: absolute; top: 10px; left: 10px; }
+  .self .off { position: absolute; inset: 0; display: grid; place-items: center; color: #98989d; font-size: 14px; text-align: center; padding: 16px; }
+  .result { margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--line); display: none; }
+  .result.on { display: block; animation: rise .5s cubic-bezier(.16,1,.3,1); }
+  .res-top { display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+  .res-top .tiles { grid-template-columns: repeat(4, 1fr); grid-column: auto; }
+  .cmp { font: 500 26px/1.7 var(--display); letter-spacing: -.02em; margin: 20px 0 8px; }
+  .cmp .hit { color: var(--good) !important; text-decoration-color: var(--good) !important; }
+  .cmp .miss { color: var(--filler) !important; text-decoration-color: var(--filler) !important; }
+  .cmp .gone { color: var(--muted); text-decoration: line-through; }
+  .cmp .pz.hit { color: var(--good); background: var(--good-bg); }
+  .cmp .pz.miss { color: var(--filler); background: var(--filler-bg); }
+  .tips { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .tips li { display: flex; gap: 10px; color: var(--ink-2); }
+  .tips li i { color: var(--accent); flex: none; margin-top: 3px; }
+  .you { color: var(--muted); font-size: 14px; margin-top: 14px; }
+
+  /* Lines list */
+  .lines { max-height: 560px; overflow: auto; margin: 0 -12px; padding: 0 12px; }
+  .ln { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px; border-radius: 14px; }
+  .ln:hover { background: var(--surface-2); }
+  .ln.playing { background: var(--accent-soft); }
+  .ln .t { font: 500 14px var(--font); color: var(--muted); font-variant-numeric: tabular-nums; background: none; box-shadow: none; padding: 4px 6px; }
+  .ln .txt { font-size: 18px; line-height: 1.6; }
+  .ln .txt .w { color: var(--ink); }
+  .ln .txt .pz { font-size: 11px; }
+  .ln .meta { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .ln .meta button { padding: 7px 12px; font-size: 14px; }
+  .star { color: var(--accent); }
+  .lines-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .lines-head .label { margin: 0; }
+  .lines-head label { font-size: 14px; color: var(--ink-2); display: flex; gap: 8px; align-items: center; }
+
+  @media (max-width: 1100px) { .side { grid-template-columns: minmax(0, 1fr); } .watch { grid-template-columns: minmax(0, 1fr); } .load { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 760px) {
+    .load { padding: 22px; } .form { grid-template-columns: 1fr 1fr; } .form .field:first-child { grid-column: 1 / -1; } .form > button { grid-column: 1 / -1; justify-content: center; }
+    .sub { padding: 18px; } .pr-grid { grid-template-columns: minmax(0, 1fr); } .self { aspect-ratio: 4 / 3; }
+    .res-top { grid-template-columns: minmax(0, 1fr); } .res-top .tiles { grid-template-columns: repeat(2, 1fr); }
+    .ln { grid-template-columns: minmax(0, 1fr); gap: 6px; } .ln .t { justify-self: start; }
+  }
+
+  /* Account, modals, footer */
+  .acct { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .acct .badge { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
+  .acct .badge.pro { background: var(--accent); color: #fff; box-shadow: none; }
+  .acct .left { color: var(--muted); white-space: nowrap; }
+  .acct button { padding: 7px 14px; font-size: 14px; }
+  .acct .linkish { background: none; box-shadow: none; color: var(--ink-2); padding: 7px 8px; }
+  dialog.modal { border: 0; border-radius: var(--radius); padding: 0; width: min(440px, calc(100vw - 32px)); background: var(--surface); color: var(--ink); box-shadow: 0 30px 80px rgba(0,0,0,.3); }
+  dialog.modal.wide { width: min(720px, calc(100vw - 32px)); }
+  dialog.modal::backdrop { background: rgba(10,10,14,.45); backdrop-filter: blur(4px); }
+  .modal-body { padding: 28px; display: grid; gap: 14px; }
+  .modal-body h2 { font: 700 26px/1.15 var(--display); letter-spacing: -.03em; margin: 0; }
+  .modal-body p { margin: 0; color: var(--ink-2); }
+  .modal-body .field input { width: 100%; }
+  .modal-body .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .modal-body .x { position: absolute; top: 14px; right: 14px; padding: 6px 10px; }
+  .modal-body .note { font-size: 13px; color: var(--muted); }
+  .plans { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .plan { border-radius: var(--radius-sm); padding: 18px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 8px; align-content: start; }
+  .plan.best { box-shadow: inset 0 0 0 2px var(--accent); }
+  .plan .price { font: 700 32px var(--display); letter-spacing: -.03em; } .plan .price small { font: 500 14px var(--font); color: var(--muted); }
+  .plan ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; }
+  .plan button { justify-content: center; }
+  .site-foot { text-align: center; color: var(--muted); font-size: 13px; padding: 8px 0 32px; }
+  .site-foot a { color: var(--muted); margin: 0 8px; }
+  @media (max-width: 760px) { .plans { grid-template-columns: 1fr; } .acct .left { display: none; } }
+</style>
+</head>
+<body>
+<nav>
+  <a class="brand" href="/" style="color:inherit;text-decoration:none"><span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path class="bubble" d="M13 3h14a10 10 0 0 1 10 10v6a10 10 0 0 1-10 10H18l-8.5 7.5 1.2-8.3A10 10 0 0 1 3 19v-6A10 10 0 0 1 13 3z"/><g class="mouth"><ellipse cx="20" cy="16" rx="8.5" ry="6" fill="#1d1d1f"/><rect x="13.6" y="10.6" width="12.8" height="3" rx="1.4" fill="#fff"/><ellipse cx="20" cy="19.4" rx="4.4" ry="2" fill="#ff5c8a"/></g></svg></span><span class="word">better <b>yapper</b></span></a>
+  <div class="spacer"></div>
+  <div class="acct" id="acct"></div>
+</nav>
+
+<main>
+  <section class="hero" id="hero">
+    <div>
+      <h1>Speak like the speakers you admire</h1>
+      <p class="sub-copy">Paste a talk from YouTube. See every pause and every stressed word, then practise it line by line.</p>
+    </div>
+    <form class="search" id="loadForm">
+      <label for="url">YouTube link</label>
+      <div class="pill-input">
+        <i class="ph-fill ph-youtube-logo"></i>
+        <input id="url" type="url" required autocomplete="off" placeholder="https://www.youtube.com/watch?v=...">
+        <button class="primary" id="loadBtn" type="submit">Analyse</button>
+      </div>
+      <details class="range" id="range">
+        <summary><i class="ph ph-scissors"></i>Choose a part</summary>
+        <div class="fields">
+          <div class="field"><label for="from">From</label><input id="from" placeholder="0:00"></div>
+          <div class="field"><label for="to">To</label><input id="to" placeholder="10:00"></div>
+          <p class="help">Empty means the first 10 minutes. Up to 20 minutes at once.</p>
+        </div>
+      </details>
+      <div class="progress" id="progress">
+        <div class="row"><span id="step">Starting</span><span id="eta"></span></div>
+        <div class="bar"><div id="bar"></div></div>
+      </div>
+      <p class="err hidden" id="loadErr"></p>
+    </form>
+    <div class="recent" id="recent">
+      <p class="label">Try</p>
+      <button type="button" id="exampleBtn"><i class="ph ph-play-circle"></i>Steve Jobs at Stanford</button>
+    </div>
+  </section>
+
+  <div id="skel" class="watch hidden" aria-hidden="true">
+    <div><div class="sk-block" style="aspect-ratio:16/9"></div><div class="sk-block" style="height:200px; margin-top:16px"></div></div>
+    <div class="side"><div class="sk-block" style="height:300px"></div><div class="sk-block" style="height:360px"></div></div>
+  </div>
+
+  <div id="loaded" class="hidden" style="display:grid; gap:24px">
+    <section class="watch">
+      <div class="theatre" id="stage">
+        <div class="player"><div id="yt"></div></div>
+        <div class="card sub">
+          <div class="line-big" id="nowLine"></div>
+          <div class="rhythm" id="nowRhythm"></div>
+          <div class="sub-foot">
+            <span class="label" id="nowLabel">Press play, or pick a line below</span>
+            <div class="legend">
+              <span><span class="w e2">Strong</span> stress</span>
+              <span><span class="w e1">Light</span> stress</span>
+              <span><span class="pz" style="font-size:12px">0.8s</span> pause</span>
+            </div>
+            <button id="slowBtn" title="Play at 75% speed"><i class="ph ph-gauge"></i>0.75x</button>
+          </div>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card">
+          <p class="label" id="spkTitle"></p>
+          <div class="tiles five" id="spkStats"></div>
+        </div>
+        <div class="card guide" id="guide"></div>
+      </div>
+    </section>
+
+    <section class="card hidden" id="practice">
+      <div class="lines-head"><p class="label" id="prLabel">Practise this line</p>
+        <div class="pr-actions">
+          <button id="prevBtn"><i class="ph ph-caret-left"></i>Previous</button>
+          <button id="nextBtn">Next<i class="ph ph-caret-right"></i></button>
+        </div>
+      </div>
+      <div class="pr-grid">
+        <div>
+          <div class="line-big" id="prLine"></div>
+          <div class="rhythm" id="prRhythm"></div>
+          <div class="pr-hints" id="prHints"></div>
+          <div class="pr-actions">
+            <button id="listenBtn"><i class="ph ph-play"></i>Listen</button>
+            <button id="loopBtn"><i class="ph ph-repeat"></i>Loop</button>
+            <button id="addBtn"><i class="ph ph-plus"></i>Add next line</button>
+            <button class="primary" id="recBtn"><i class="ph ph-microphone"></i>Record my try</button>
+            <span class="status" id="prStatus"></span>
+          </div>
+          <p class="you">Tip: wear headphones so your microphone does not pick up the video.</p>
+        </div>
+        <div class="self"><video id="selfCam" autoplay muted playsinline></video>
+          <div class="off" id="selfOff">Your camera turns on when you record.</div>
+          <div class="pill glass rec-pill" id="recPill"><span class="dot"></span><span id="recTime">0:00</span></div>
+        </div>
+      </div>
+      <div class="result" id="result">
+        <div class="res-top">
+          <div class="score-ring" id="resRing" style="--v:0"><div><span id="resScore"></span><small>of 100</small></div></div>
+          <div class="tiles" id="resTiles"></div>
+        </div>
+        <div class="cmp" id="resLine"></div>
+        <ul class="tips" id="resTips"></ul>
+        <p class="you" id="resYou"></p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="lines-head"><p class="label">Every line</p>
+        <label><input type="checkbox" id="follow" checked> Follow the video</label>
+      </div>
+      <div class="lines" id="lines"></div>
+    </section>
+  </div>
+</main>
+<p class="site-foot"><a href="/pricing">Pricing</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refund">Refunds</a></p>
+
+<dialog class="modal" id="authModal">
+  <form class="modal-body" id="authForm" method="dialog" style="position:relative">
+    <button type="button" class="x" data-close aria-label="Close"><i class="ph ph-x"></i></button>
+    <h2 id="authTitle">Create your free account</h2>
+    <p id="authWhy">Save your progress and practise every day.</p>
+    <div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="authPw">Password</label><input id="authPw" type="password" autocomplete="new-password" minlength="8" required></div>
+    <p class="err hidden" id="authErr" style="padding:0"></p>
+    <button class="primary" type="submit" id="authBtn" style="justify-content:center">Create account</button>
+    <div class="row"><span class="note" id="authSwitchText">Already have an account?</span><button type="button" class="linkish" id="authSwitch" style="background:none;box-shadow:none;color:var(--accent)">Log in</button></div>
+    <p class="note">By continuing you agree to the <a href="/terms" target="_blank">Terms</a> and <a href="/privacy" target="_blank">Privacy Policy</a>.</p>
+  </form>
+</dialog>
+
+<dialog class="modal wide" id="proModal">
+  <div class="modal-body" style="position:relative">
+    <button type="button" class="x" data-close aria-label="Close"><i class="ph ph-x"></i></button>
+    <h2>Yap like a pro</h2>
+    <p id="proWhy">Unlimited practice and every talk you want.</p>
+    <div class="plans">
+      <div class="plan"><b>Monthly</b><div class="price">$7 <small>/ month</small></div>
+        <ul><li>Unlimited new talks</li><li>Unlimited scored tries</li><li>Cancel any time</li></ul>
+        <button id="buyMonthly">Go Pro monthly</button></div>
+      <div class="plan best"><b>Yearly <span class="badge pro" style="font-size:11px;padding:2px 8px;border-radius:99px;margin-left:6px">Save 42%</span></b><div class="price">$49 <small>/ year</small></div>
+        <ul><li>Everything in monthly</li><li>About $4 a month</li><li>14-day money-back</li></ul>
+        <button class="primary" id="buyYearly">Go Pro yearly</button></div>
+    </div>
+    <p class="note" id="payNote">Secure checkout by Paddle. Taxes may apply. <a href="/refund" target="_blank">Refund policy</a>.</p>
+  </div>
+</dialog>
+
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const PAUSE = 0.3;
+
+let data = null, player = null, ytReady = false, current = -1;
+let sel = { from: 0, to: 0 }, playUntil = null, looping = false;
+let stream = null, rec = null, chunks = [], recTimer = null, recording = false;
+
+/* ---------- YouTube player ---------- */
+window.onYouTubeIframeAPIReady = () => { ytReady = true; if (data) makePlayer(); };
+(function () { const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(s); })();
+
+function makePlayer() {
+  if (player) { player.cueVideoById({ videoId: data.video_id, startSeconds: data.start }); return; }
+  player = new YT.Player("yt", {
+    videoId: data.video_id,
+    playerVars: { start: Math.floor(data.start), rel: 0, playsinline: 1, modestbranding: 1, cc_load_policy: 0, iv_load_policy: 3 },
+    events: {
+      // Our own subtitles replace YouTube's, so switch its captions off
+      onReady: (e) => { try { e.target.unloadModule("captions"); e.target.unloadModule("cc"); } catch {} },
+      onApiChange: (e) => { try { e.target.unloadModule("captions"); e.target.unloadModule("cc"); } catch {} },
+      onError: (e) => { if ([101, 150, 100].includes(e.data)) $("nowLabel").textContent = "This video does not allow playback here. The lines and practice still work, but you cannot listen to the speaker."; },
+    },
+  });
+  requestAnimationFrame(tick);
+}
+
+function tick() {
+  if (player && player.getCurrentTime && data) {
+    const t = player.getCurrentTime();
+    const playing = player.getPlayerState && player.getPlayerState() === 1;
+    document.body.classList.toggle("playing", !!playing);
+    if (playUntil !== null && t >= playUntil && playing) {
+      if (looping) player.seekTo(Math.max(0, data.lines[sel.from].start - 0.15), true);
+      else { player.pauseVideo(); playUntil = null; }
+    }
+    let idx = data.lines.findIndex(l => t >= l.start - 0.05 && t < l.end + Math.min(l.pause_after, 1.2));
+    if (idx >= 0) {
+      if (idx !== current) setNow(idx);
+      karaoke(t);
+    }
+  }
+  requestAnimationFrame(tick);
+}
+
+/* ---------- Rendering helpers ---------- */
+function lineWords(lines, { cls = "", marks = true } = {}) {
+  const out = [];
+  lines.forEach((ln, li) => ln.words.forEach((w, wi) => {
+    out.push(`<span class="w ${w.emph === 2 ? "e2" : w.emph === 1 ? "e1" : ""} ${cls}" data-s="${w.start}">${esc(w.text)}</span>`);
+    const gap = wi === ln.words.length - 1 ? (li < lines.length - 1 ? ln.pause_after : 0) : w.gap_after;
+    if (marks && gap >= PAUSE) out.push(`<span class="pz">${gap.toFixed(1)}s</span>`);
+  }));
+  return out.join(" ");
+}
+
+function rhythmBar(lines) {
+  const items = [];
+  lines.forEach((ln, li) => ln.words.forEach((w, wi) => {
+    items.push({ d: Math.max(.08, w.end - w.start), h: .25 + .75 * w.loud, e: w.emph });
+    const gap = wi === ln.words.length - 1 ? (li < lines.length - 1 ? ln.pause_after : 0) : w.gap_after;
+    if (gap > .05) items.push({ d: Math.min(gap, 2.5), gap: true });
+  }));
+  const total = items.reduce((a, b) => a + b.d, 0) || 1;
+  return items.map(i => i.gap ? `<span class="gap" style="flex:${i.d / total}"></span>`
+    : `<span class="${i.e === 2 ? "e2" : i.e === 1 ? "e1" : ""}" style="flex:${i.d / total}; height:${Math.round(i.h * 100)}%; margin:0 1px"></span>`).join("") + '<div class="cursor"></div>';
+}
+
+function lineHints(lines) {
+  const words = lines.flatMap(l => l.words);
+  const strong = words.filter(w => w.emph === 2).map(w => w.text.replace(/[,.?!]/g, ""));
+  const light = words.filter(w => w.emph === 1).map(w => w.text.replace(/[,.?!]/g, ""));
+  const pauses = [];
+  lines.forEach((ln, li) => ln.words.forEach((w, wi) => {
+    const gap = wi === ln.words.length - 1 ? (li < lines.length - 1 ? ln.pause_after : 0) : w.gap_after;
+    if (gap >= PAUSE) pauses.push(`after "${w.text.replace(/[,.?!]/g, "")}" (${gap.toFixed(1)}s)`);
+  }));
+  const dur = words[words.length - 1].end - words[0].start;
+  const wpm = Math.round(words.length / dur * 60);
+  const avg = data.stats.wpm;
+  const pace = wpm > avg * 1.12 ? "faster than usual" : wpm < avg * .88 ? "slower than usual" : "normal speed";
+  const chips = [];
+  if (strong.length) chips.push(`Hit hard: <b>${esc(strong.join(", "))}</b>`);
+  if (light.length) chips.push(`Lean on: <b>${esc(light.join(", "))}</b>`);
+  chips.push(pauses.length ? `Pause ${esc(pauses.join(", "))}` : "No pause, say it in one breath");
+  chips.push(`Pace <b>${wpm} wpm</b>, ${pace}`);
+  return chips.map(c => `<span class="hint-chip">${c}</span>`).join("");
+}
+
+/* ---------- Now playing ---------- */
+function setNow(idx) {
+  current = idx;
+  const ln = data.lines[idx];
+  $("nowLabel").textContent = `Line ${idx + 1} of ${data.lines.length}`;
+  $("nowLine").innerHTML = lineWords([ln]);
+  $("nowRhythm").innerHTML = rhythmBar([ln]);
+  document.querySelectorAll(".ln.playing").forEach(e => e.classList.remove("playing"));
+  const row = document.querySelector(`.ln[data-i="${idx}"]`);
+  if (row) {
+    row.classList.add("playing");
+    if ($("follow").checked) { const box = $("lines"); box.scrollTo({ top: row.offsetTop - box.offsetTop - box.clientHeight / 3, behavior: "smooth" }); }
+  }
+}
+
+function karaoke(t) {
+  const ln = data.lines[current];
+  document.querySelectorAll("#nowLine .w").forEach(el => {
+    const s = +el.dataset.s; const w = ln.words.find(x => x.start === s);
+    el.classList.toggle("past", t >= w.end);
+    el.classList.toggle("now", t >= w.start && t < w.end);
+  });
+  const total = (ln.end + (ln.pause_after > .05 ? Math.min(ln.pause_after, 2.5) : 0)) - ln.start;
+  const c = document.querySelector("#nowRhythm .cursor");
+  if (c) { c.style.opacity = 1; c.style.left = Math.min(100, Math.max(0, (t - ln.start) / total * 100)) + "%"; }
+}
+
+/* ---------- Loading ---------- */
+async function loadVideo(url, from, to) {
+  $("loadErr").classList.add("hidden");
+  $("loadBtn").disabled = true; $("progress").classList.add("on");
+  if ($("loaded").classList.contains("hidden")) $("skel").classList.remove("hidden"); $("bar").style.width = "2%"; $("step").textContent = "Starting"; $("eta").textContent = "";
+  try {
+    const b = await api("/api/speaker/load", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, start: from, end: to }) });
+    const started = Date.now();
+    while (true) {
+      await new Promise(res => setTimeout(res, 1200));
+      const j = await (await fetch(`/api/speaker/job/${b.job_id}`)).json();
+      if (j.status === "error") throw new Error(j.error);
+      if (j.status === "done") { show(j.result); break; }
+      $("step").textContent = j.step;
+      const p = j.progress || 0, el = (Date.now() - started) / 1000;
+      if (p > .05) { $("bar").style.width = Math.round(p * 95) + "%"; $("eta").textContent = `about ${fmt(el / p - el)} left`; }
+      else { $("bar").style.width = Math.min(90, Math.round(el / 25 * 90)) + "%"; $("eta").textContent = j.eta ? `about ${fmt(j.eta)}` : `${Math.round(el)}s`; }
+    }
+  } catch (e) {
+    if (!data) setCompact(false);
+    if (!gate(e, () => loadVideo(url, from, to))) { $("loadErr").textContent = e.message; $("loadErr").classList.remove("hidden"); }
+  } finally {
+    if (me) refreshMe();
+    $("loadBtn").disabled = false; $("progress").classList.remove("on"); $("skel").classList.add("hidden");
+  }
+}
+
+function show(d) {
+  data = d; current = -1;
+  setCompact(true);
+  history.replaceState(null, "", `/?key=${encodeURIComponent(d.key)}`);
+  $("url").value = d.url || "";
+  $("loaded").classList.remove("hidden");
+  $("practice").classList.add("hidden");
+  $("spkTitle").textContent = `${d.title}  (${fmt(d.start)} to ${fmt(d.end)})`;
+  const s = d.stats;
+  $("spkStats").innerHTML = [["Words per minute", s.wpm], ["Pauses per minute", s.pauses_per_min], ["Average pause", s.avg_pause + "s"], ["Strong stresses per minute", s.stresses_per_min], ["Words per line", s.words_per_line]]
+    .map(([k, v]) => `<div class="tile"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+  renderGuide(d);
+  $("lines").innerHTML = d.lines.map((ln, i) => `<div class="ln" data-i="${i}">
+      <button class="t" data-play="${i}" title="Play this line">${fmt(ln.start)}</button>
+      <div class="txt">${lineWords([ln])}${ln.pause_after >= PAUSE ? ` <span class="pz">${ln.pause_after.toFixed(1)}s</span>` : ""}</div>
+      <div class="meta"><span class="starslot"></span><span>${ln.wpm} wpm</span><button data-pr="${i}"><i class="ph ph-microphone"></i>Practise</button></div>
+    </div>`).join("");
+  document.querySelectorAll("[data-play]").forEach(b => b.onclick = () => playLines(+b.dataset.play, +b.dataset.play, false));
+  document.querySelectorAll("[data-pr]").forEach(b => b.onclick = () => openPractice(+b.dataset.pr));
+  markStars();
+  setNow(0);
+  if (ytReady) makePlayer();
+  // Theatre view: the video sits just under the top bar, with the subtitle below it on screen
+  setTimeout(() => $("stage").scrollIntoView({ block: "start", behavior: "smooth" }), 650);  // after the hero animation
+  loadRecent();
+}
+
+let guideTimer = null;
+function renderGuide(d) {
+  clearTimeout(guideTimer);
+  if (d.guide_pending) {
+    $("guide").innerHTML = `<p class="label">How this speaker talks</p><p class="you" style="margin:0 0 14px">Claude is writing a guide to this speaker's style. It appears here in about a minute; you can start watching and practising now.</p>
+      <div class="loading on"><div class="sk" style="width:92%"></div><div class="sk" style="width:80%"></div><div class="sk" style="width:86%"></div><div class="sk" style="width:55%"></div></div>`;
+    guideTimer = setTimeout(async () => {
+      if (!data || data.key !== d.key) return;
+      try { const fresh = await (await fetch(`/api/speaker/${encodeURIComponent(d.key)}`)).json(); data.guide = fresh.guide; data.guide_error = fresh.guide_error; data.guide_pending = fresh.guide_pending; renderGuide(data); if (!fresh.guide_pending) markStars(); }
+      catch { renderGuide(d); }
+    }, 4000);
+    return;
+  }
+  const g = d.guide;
+  if (!g) { $("guide").innerHTML = `<p class="label">Style guide</p><p class="you">Claude's guide is not available${d.guide_error ? ": " + esc(d.guide_error) : ""}. The measurements above still work.</p>`; return; }
+  $("guide").innerHTML = `<p class="label">How this speaker talks</p>
+    <p class="lead">${esc(g.summary)}</p>
+    <h3>Copy this</h3>${g.tips.map(t => `<div class="tip">${esc(t.tip)}<q>${esc(t.example)}</q></div>`).join("")}
+    <details><summary>More detail: rhythm, pauses and stress</summary>
+      <h3>Rhythm</h3><p>${esc(g.rhythm)}</p>
+      <h3>Pauses</h3><p>${esc(g.pauses)}</p>
+      <h3>Stress</h3><p>${esc(g.emphasis)}</p>
+    </details>`;
+}
+
+function markStars() {
+  const rec = new Set(data?.guide?.practice_lines || []);
+  document.querySelectorAll(".ln").forEach(row => { row.querySelector(".starslot").innerHTML = rec.has(+row.dataset.i) ? '<i class="ph-fill ph-star star" title="Good line to practise"></i>' : ""; });
+}
+
+async function loadRecent() {
+  try {
+    const items = await (await fetch("/api/speakers")).json();
+    if (!items.length) return;
+    $("recent").innerHTML = '<p class="label">Recent</p>' + items.slice(0, 5).map(i => `<button type="button" data-key="${esc(i.key)}" title="${esc(i.title)}"><i class="ph ph-clock-counter-clockwise"></i><span class="t">${esc(i.title)}</span><span style="color:var(--muted)">${fmt(i.start)}</span></button>`).join("");
+    document.querySelectorAll("#recent [data-key]").forEach(b => b.onclick = () => openKey(b.dataset.key));
+  } catch {}
+}
+async function openKey(key) {
+  const r = await fetch(`/api/speaker/${encodeURIComponent(key)}`);
+  if (r.ok) show(await r.json());
+}
+
+/* ---------- Playback of lines ---------- */
+function playLines(from, to, loop) {
+  if (!player || !player.seekTo) return;
+  looping = loop; sel = sel.from === from && sel.to === to ? sel : { from, to };
+  const last = data.lines[to];
+  playUntil = last.end + Math.min(Math.max(last.pause_after, .2), .8);
+  player.seekTo(Math.max(0, data.lines[from].start - 0.15), true);
+  player.playVideo();
+}
+
+/* ---------- Practice ---------- */
+function openPractice(i, to = i) {
+  sel = { from: i, to };
+  const lines = data.lines.slice(sel.from, sel.to + 1);
+  $("practice").classList.remove("hidden");
+  $("prLabel").textContent = sel.from === sel.to ? `Practise line ${i + 1}` : `Practise lines ${sel.from + 1} to ${sel.to + 1}`;
+  $("prLine").innerHTML = lineWords(lines);
+  $("prRhythm").innerHTML = rhythmBar(lines);
+  $("prHints").innerHTML = lineHints(lines);
+  $("result").classList.remove("on");
+  $("prStatus").textContent = "";
+  $("prevBtn").disabled = sel.from === 0; $("nextBtn").disabled = sel.to >= data.lines.length - 1;
+  $("practice").scrollIntoView({ behavior: "smooth" });
+}
+
+async function startRec() {
+  if (!me) { openAuth("signup", "Create a free account to get your tries scored. It takes 10 seconds.", startRec); return; }
+  if (me.plan !== "pro" && me.usage.tries.used >= me.usage.tries.limit) { openPro(`You have used today's ${me.usage.tries.limit} free tries.`); return; }
+  try {
+    if (!stream) {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 }, audio: { echoCancellation: true, noiseSuppression: true } });
+      $("selfCam").srcObject = stream; $("selfOff").classList.add("hidden");
+    }
+  } catch (e) { $("prStatus").textContent = "Microphone blocked: " + e.message; $("prStatus").className = "status err"; return; }
+  if (player && player.pauseVideo) { player.pauseVideo(); playUntil = null; looping = false; $("loopBtn").classList.remove("on"); }
+  chunks = []; recording = true;
+  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(t => MediaRecorder.isTypeSupported(t)) || "";
+  rec = new MediaRecorder(new MediaStream(stream.getAudioTracks()), mime ? { mimeType: mime } : {});
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.start(500);
+  const t0 = Date.now();
+  recTimer = setInterval(() => $("recTime").textContent = fmt((Date.now() - t0) / 1000), 300);
+  $("recPill").classList.add("on");
+  $("recBtn").innerHTML = '<i class="ph ph-stop"></i>Stop and score'; $("recBtn").classList.add("rec-btn");
+  $("prStatus").className = "status"; $("prStatus").textContent = "Say the line now";
+}
+
+async function stopRec() {
+  recording = false;
+  await new Promise(r => { rec.onstop = r; rec.stop(); });
+  clearInterval(recTimer); $("recPill").classList.remove("on");
+  $("recBtn").innerHTML = '<i class="ph ph-microphone"></i>Record my try'; $("recBtn").classList.remove("rec-btn"); $("recBtn").disabled = true;
+  $("prStatus").textContent = "Scoring...";
+  const form = new FormData();
+  form.append("audio", new Blob(chunks, { type: rec.mimeType || "audio/webm" }), "try.webm");
+  form.append("line_from", sel.from); form.append("line_to", sel.to);
+  try {
+    const b = await api(`/api/speaker/${encodeURIComponent(data.key)}/shadow`, { method: "POST", body: form });
+    if (b.me) { me = b.me; renderAcct(); }
+    showResult(b); $("prStatus").textContent = "";
+  } catch (e) { $("prStatus").textContent = gate(e) ? "" : "Scoring failed: " + e.message; $("prStatus").className = "status err"; }
+  finally { $("recBtn").disabled = false; }
+}
+
+function showResult(r) {
+  const res = $("result"); res.classList.remove("on"); void res.offsetWidth; res.classList.add("on");
+  $("resScore").textContent = r.score; $("resRing").style.setProperty("--v", r.score);
+  $("resTiles").innerHTML = [["Words", `${r.words.said}/${r.words.total}`], ["Stresses matched", `${r.stress.hit}/${r.stress.total}`], ["Pauses matched", `${r.pauses.hit}/${r.pauses.total}`], ["Your pace", `${r.pace.yours}`, `speaker ${r.pace.speaker} wpm`]]
+    .map(([k, v, sub]) => `<div class="tile"><b>${esc(v)}</b><span>${k}${sub ? ", " + sub : ""}</span></div>`).join("");
+  $("resLine").innerHTML = r.tokens.map(t => {
+    let cls = t.emph === 2 ? "e2" : t.emph === 1 ? "e1" : "";
+    if (!t.said) cls += " gone"; else if (t.emph) cls += t.your_emph ? " hit" : " miss";
+    let s = `<span class="w ${cls}">${esc(t.text)}</span>`;
+    if (t.gap >= PAUSE) s += ` <span class="pz ${t.your_gap >= PAUSE * .8 ? "hit" : "miss"}">${t.gap.toFixed(1)}s</span>`;
+    return s;
+  }).join(" ");
+  $("resTips").innerHTML = r.tips.map(t => `<li><i class="ph ph-arrow-right"></i>${esc(t)}</li>`).join("");
+  $("resYou").textContent = "You said: " + r.you_said;
+}
+
+
+/* ---------- Account, limits and Pro ---------- */
+let me = null, paddleCfg = null, authMode = "signup", afterAuth = null;
+
+async function api(url, opts = {}) {
+  const r = await fetch(url, opts);
+  let b = {}; try { b = await r.json(); } catch {}
+  if (!r.ok) {
+    const d = b.detail;
+    const err = new Error(typeof d === "string" ? d : (d && d.message) || r.statusText);
+    err.code = d && d.code; err.status = r.status; throw err;
+  }
+  return b;
+}
+
+// Opens the right window when a request needs an account or Pro. Returns true when handled.
+function gate(e, retry) {
+  if (e.code === "login") { openAuth("signup", e.message, retry); return true; }
+  if (e.code === "limit") { openPro(e.message); return true; }
+  return false;
+}
+
+async function refreshMe() {
+  try { const r = await api("/api/me"); me = r.user; paddleCfg = r.paddle; } catch { me = null; }
+  renderAcct(); setupPaddle();
+}
+
+function renderAcct() {
+  const el = $("acct");
+  if (!me) { el.innerHTML = `<button class="linkish" id="loginBtn">Log in</button><button class="primary" id="signupBtn">Sign up free</button>`;
+    $("loginBtn").onclick = () => openAuth("login"); $("signupBtn").onclick = () => openAuth("signup"); return; }
+  const t = me.usage.tries;
+  const left = me.plan === "pro" ? "Unlimited" : `${Math.max(0, t.limit - t.used)} of ${t.limit} tries left today`;
+  el.innerHTML = `<span class="left">${left}</span><span class="badge ${me.plan === "pro" ? "pro" : ""}">${me.plan === "pro" ? "PRO" : "FREE"}</span>
+    ${me.plan === "pro" ? "" : '<button class="primary" id="upBtn">Go Pro</button>'}<button class="linkish" id="logoutBtn" title="Log out"><i class="ph ph-sign-out"></i></button>`;
+  if ($("upBtn")) $("upBtn").onclick = () => openPro();
+  $("logoutBtn").onclick = async () => { await api("/api/auth/logout", { method: "POST" }); me = null; renderAcct(); };
+}
+
+function openAuth(mode, why, then) {
+  authMode = mode; afterAuth = then || null;
+  $("authTitle").textContent = mode === "signup" ? "Create your free account" : "Welcome back";
+  $("authWhy").textContent = why || (mode === "signup" ? "Free: 5 scored tries and 2 new talks every day." : "Log in to keep practising.");
+  $("authBtn").textContent = mode === "signup" ? "Create account" : "Log in";
+  $("authSwitchText").textContent = mode === "signup" ? "Already have an account?" : "New here?";
+  $("authSwitch").textContent = mode === "signup" ? "Log in" : "Create a free account";
+  $("authPw").autocomplete = mode === "signup" ? "new-password" : "current-password";
+  $("authErr").classList.add("hidden");
+  $("authModal").showModal(); $("authEmail").focus();
+}
+$("authSwitch").onclick = () => openAuth(authMode === "signup" ? "login" : "signup", null, afterAuth);
+$("authForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("authBtn").disabled = true;
+  try {
+    const r = await api(`/api/auth/${authMode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: $("authEmail").value, password: $("authPw").value }) });
+    me = r.user; $("authModal").close(); renderAcct();
+    if (afterAuth) { const f = afterAuth; afterAuth = null; f(); }
+  } catch (err) { $("authErr").textContent = err.message; $("authErr").classList.remove("hidden"); }
+  finally { $("authBtn").disabled = false; }
+};
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+
+function openPro(why) {
+  if (!me) { openAuth("signup", "Create a free account first, then you can go Pro.", () => openPro(why)); return; }
+  $("proWhy").textContent = why || "Unlimited practice and every talk you want.";
+  const ready = paddleCfg && paddleCfg.enabled && window.Paddle;
+  $("buyMonthly").disabled = $("buyYearly").disabled = !ready;
+  $("payNote").innerHTML = ready ? 'Secure checkout by Paddle. Taxes may apply. <a href="/refund" target="_blank">Refund policy</a>.'
+    : "Payments are being set up. Check back very soon.";
+  $("proModal").showModal();
+}
+
+let paddleLoaded = false;
+function setupPaddle() {
+  if (paddleLoaded || !paddleCfg || !paddleCfg.enabled) return;
+  paddleLoaded = true;
+  const sc = document.createElement("script"); sc.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+  sc.onload = () => {
+    if (paddleCfg.environment === "sandbox") Paddle.Environment.set("sandbox");
+    Paddle.Initialize({ token: paddleCfg.token, eventCallback: (ev) => { if (ev.name === "checkout.completed") waitForPro(); } });
+  };
+  document.head.appendChild(sc);
+}
+function buy(priceId) {
+  if (!priceId || !window.Paddle) return;
+  $("proModal").close();
+  Paddle.Checkout.open({ items: [{ priceId, quantity: 1 }], customer: { email: me.email }, customData: { user_id: String(me.id ?? "") } });
+}
+$("buyMonthly").onclick = () => buy(paddleCfg.price_monthly);
+$("buyYearly").onclick = () => buy(paddleCfg.price_yearly || paddleCfg.price_monthly);
+
+// Paddle tells our server about the payment a few seconds after checkout; wait for it
+async function waitForPro() {
+  for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 2000)); await refreshMe(); if (me && me.plan === "pro") return; }
+}
+
+/* ---------- Wiring ---------- */
+function setCompact(on) {
+  if (document.body.classList.contains("compact") === on) return;
+  const apply = () => document.body.classList.toggle("compact", on);
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(apply); else apply();
+}
+function submitLink() {
+  const url = $("url").value.trim();
+  if (!/youtu\.?be/.test(url)) { $("loadErr").textContent = "That does not look like a YouTube link."; $("loadErr").classList.remove("hidden"); return; }
+  setCompact(true);
+  loadVideo(url, $("from").value.trim(), $("to").value.trim());
+}
+$("loadForm").onsubmit = (e) => { e.preventDefault(); if (!$("loadBtn").disabled) submitLink(); };
+// Pasting a YouTube link starts right away
+$("url").addEventListener("paste", () => setTimeout(() => { if (/youtu\.?be/.test($("url").value) && !$("loadBtn").disabled) submitLink(); }, 0));
+$("exampleBtn").onclick = () => { $("url").value = "https://www.youtube.com/watch?v=UF8uR6Z6KLc"; submitLink(); };
+$("listenBtn").onclick = () => playLines(sel.from, sel.to, false);
+$("loopBtn").onclick = () => { const on = !$("loopBtn").classList.contains("on"); $("loopBtn").classList.toggle("on", on); if (on) playLines(sel.from, sel.to, true); else { looping = false; } };
+$("addBtn").onclick = () => { if (sel.to < data.lines.length - 1) openPractice(sel.from, sel.to + 1); };
+$("prevBtn").onclick = () => openPractice(Math.max(0, sel.from - 1));
+$("nextBtn").onclick = () => openPractice(Math.min(data.lines.length - 1, sel.to + 1));
+$("recBtn").onclick = () => recording ? stopRec() : startRec();
+$("slowBtn").onclick = () => { const on = !$("slowBtn").classList.contains("on"); $("slowBtn").classList.toggle("on", on); player && player.setPlaybackRate && player.setPlaybackRate(on ? .75 : 1); };
+
+(async () => {
+  refreshMe();
+  const key = new URLSearchParams(location.search).get("key");
+  if (key) await openKey(key);
+  loadRecent();
+})();
+</script>
+</body>
+</html>

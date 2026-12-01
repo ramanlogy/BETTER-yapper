@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better Yapper</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<nav>
+  <div class="brand"><span class="logo" aria-hidden="true"><svg viewBox="0 0 40 40"><path class="bubble" d="M13 3h14a10 10 0 0 1 10 10v6a10 10 0 0 1-10 10H18l-8.5 7.5 1.2-8.3A10 10 0 0 1 3 19v-6A10 10 0 0 1 13 3z"/><g class="mouth"><ellipse cx="20" cy="16" rx="8.5" ry="6" fill="#1d1d1f"/><rect x="13.6" y="10.6" width="12.8" height="3" rx="1.4" fill="#fff"/><ellipse cx="20" cy="19.4" rx="4.4" ry="2" fill="#ff5c8a"/></g></svg></span><span class="word">better <b>yapper</b></span></div>
+  <div class="tabs"><a href="/practise" class="on">Practise</a><a href="/">Learn from a speaker</a></div>
+  <div class="spacer"></div>
+  <div class="meta" id="navMeta"></div>
+</nav>
+
+<main>
+  <section class="card topic">
+    <div>
+      <span class="kind" id="topicKind"><i class="ph ph-book-open"></i><span>Story</span></span>
+      <h1 id="topicText" contenteditable="true" spellcheck="false" title="Click to write your own topic"></h1>
+      <p class="tip" id="topicTip"></p>
+    </div>
+    <div>
+      <div class="actions">
+        <button id="shuffleBtn"><i class="ph ph-shuffle"></i>New topic</button>
+        <button id="prompterBtn" class="hidden"><i class="ph ph-text-align-left"></i>Last story version</button>
+      </div>
+      <div class="count" id="topicCount"></div>
+    </div>
+    <div class="last hidden" id="lastTime"><i class="ph ph-target"></i><div id="lastTimeBody"></div></div>
+  </section>
+
+  <section class="stage">
+    <div class="video-wrap">
+      <video id="cam" autoplay muted playsinline></video>
+      <div class="cam-error" id="camError"><div><i class="ph ph-video-camera-slash"></i><span id="camErrorText"></span></div></div>
+      <div class="hud">
+        <div class="pill glass rec-pill" id="recDot"><span class="dot"></span><span id="timer">0:00</span></div>
+        <div class="stats-pills">
+          <div class="pill glass"><i class="ph ph-chat-circle-dots"></i><b id="mFillers">0</b><span>fillers</span></div>
+          <div class="pill glass"><i class="ph ph-pause"></i><b id="mPauses">0</b><span>pauses</span></div>
+          <div class="pill glass" id="silenceBox"><i class="ph ph-timer"></i><b id="mSilence">0.0s</b></div>
+        </div>
+      </div>
+      <div class="prompter glass" id="prompter"></div>
+      <div class="dock glass">
+        <button class="side" id="prompterBtn2" title="Show last story version"><i class="ph ph-text-align-left"></i></button>
+        <button class="shutter" id="recBtn" aria-label="Start recording"></button>
+        <a class="btn side hidden" id="downloadVideo" download="speech-practice.webm" title="Download video" style="color:#fff"><i class="ph ph-download-simple"></i></a>
+        <span id="dockHint" style="font-size:14px; font-weight:500; padding: 0 10px 0 2px; user-select:none;">Record</span>
+      </div>
+    </div>
+
+    <div class="card live">
+      <div class="live-head"><p class="label">Live transcript</p><span class="status" id="status"></span></div>
+      <div class="captions" id="captions">
+        <div class="empty"><i class="ph ph-microphone"></i>Press record and start talking. Your words appear here as you speak.</div>
+      </div>
+      <div class="loading" id="loading">
+        <div class="sk" style="width:90%"></div><div class="sk" style="width:75%"></div><div class="sk" style="width:84%"></div><div class="sk" style="width:60%"></div>
+      </div>
+      <p class="note">Live words come from Chrome and often hide "um" and "uh". The exact count is made from your recording when you stop.</p>
+    </div>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="card overview">
+      <div class="score-ring" id="rRing" style="--v:0"><div><span id="rScore"></span><small>of 10</small></div></div>
+      <div><h2 id="rTopic"></h2><p id="rSummary"></p></div>
+      <div class="tiles" id="rStats"></div>
+      <div class="chips" id="rChips"></div>
+      <p class="fb" style="grid-column:1/-1; margin:0" id="rProgressWrap"><i class="ph ph-trend-up" style="color:var(--accent)"></i><span id="rProgress"></span></p>
+    </div>
+
+    <div class="card">
+      <p class="label">What you said. Fillers in red, pauses in yellow.</p>
+      <div class="transcript" id="rTranscript"></div>
+      <p class="fb"><i class="ph ph-pause-circle"></i><span id="rPauseFb"></span></p>
+    </div>
+
+    <div class="versions">
+      <div class="card"><p class="label">Clean version</p><div class="version" id="rClean"></div></div>
+      <div class="card story"><p class="label">Story version. Practise this next.</p><div class="version" id="rStory"></div></div>
+    </div>
+
+    <div class="coach">
+      <div class="card"><p class="label">Habits to fix</p><div id="rHabits"></div></div>
+      <div class="card"><p class="label">Sentence rewrites</p><div id="rRewrites"></div>
+        <div class="drill"><i class="ph ph-barbell"></i><div><b>Drill for next time</b><div id="rDrill"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <p class="label">History</p>
+    <div class="table-wrap">
+      <table><thead><tr><th>Date</th><th>Topic</th><th>Length</th><th>Fillers/min</th><th>Words/min</th><th>Long pauses</th><th>Score</th></tr></thead>
+      <tbody id="history"><tr><td colspan="7"><span class="empty-history"><i class="ph ph-clock-counter-clockwise"></i>Your sessions will appear here.</span></td></tr></tbody></table>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+
+const KINDS = {
+  story:   { label: "Story",   icon: "ph-book-open",   tip: "Start with the moment, not the background. Who, where, what went wrong, what changed." },
+  opinion: { label: "Opinion", icon: "ph-scales",      tip: "Say your point in the first sentence, give one real example, then repeat the point to close." },
+  explain: { label: "Explain", icon: "ph-lightbulb",   tip: "Use one comparison the listener already knows. Short sentences. No jargon." },
+  pitch:   { label: "Pitch",   icon: "ph-rocket-launch", tip: "Problem, who has it, your fix, one proof. Finish on what you want them to do." },
+};
+const TOPICS = [
+  ["story", "A small decision that changed your life"],
+  ["story", "A failure you are now grateful for"],
+  ["story", "The best advice you ignored, and what happened next"],
+  ["story", "A trip that did not go to plan"],
+  ["story", "A stranger who made your day"],
+  ["story", "A risk you are glad you took"],
+  ["story", "The hardest thing you have ever built or made"],
+  ["story", "The moment you realised you were wrong about someone"],
+  ["story", "Your first memory of feeling really proud"],
+  ["story", "The meal that tastes like home, and the story behind it"],
+  ["opinion", "Something most people believe that you disagree with"],
+  ["opinion", "A rule you break, and why it is worth breaking"],
+  ["opinion", "Is social media making us better or worse at talking?"],
+  ["opinion", "The most overrated piece of advice"],
+  ["explain", "Explain your work to a ten-year-old"],
+  ["explain", "Teach us one skill you could do in your sleep"],
+  ["explain", "What you would tell yourself five years ago"],
+  ["explain", "If you could master one skill overnight, which one and why?"],
+  ["pitch", "Pitch your favourite app or idea in 60 seconds"],
+  ["pitch", "Convince us to visit your hometown"],
+];
+
+const FILLER_RE = /\b(um+|uh+|uhm|erm?|ah|hmm|you know|i mean|kind of|sort of|basically|literally|like)\b/gi;
+const PAUSE_SEC = 0.7;
+
+let stream, audioRec, videoRec, audioChunks = [], videoChunks = [];
+let recognition, finalText = "", recording = false;
+let audioCtx, analyser, rafId, silenceStart = null, pauseCounted = false, livePauses = 0;
+let t0, timerId, sessions = [], topicIdx = 0;
+
+/* Topics: rotate through all 20 in a shuffled order, so each session gets a new one */
+function nextTopic() {
+  let order = store.get("topicOrder", []);
+  let pos = store.get("topicPos", 0);
+  if (order.length !== TOPICS.length || pos >= order.length) {
+    order = TOPICS.map((_, i) => i).sort(() => Math.random() - .5); pos = 0;
+  }
+  topicIdx = order[pos];
+  store.set("topicOrder", order); store.set("topicPos", pos + 1);
+  showTopic();
+}
+function showTopic() {
+  const [kind, text] = TOPICS[topicIdx]; const k = KINDS[kind];
+  $("topicText").textContent = text;
+  $("topicKind").innerHTML = `<i class="ph ${k.icon}"></i><span>${k.label}</span>`;
+  $("topicTip").textContent = k.tip;
+  const pos = store.get("topicPos", 1);
+  $("topicCount").textContent = `Topic ${pos} of ${TOPICS.length}. Click it to write your own.`;
+}
+function currentTopic() { return $("topicText").textContent.trim(); }
+
+async function initCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1920, height: 1080 }, audio: { echoCancellation: true, noiseSuppression: true } });
+    $("cam").srcObject = stream;
+  } catch (e) {
+    $("camErrorText").textContent = "Camera or microphone is blocked. Allow access in the address bar, then reload. (" + e.message + ")";
+    $("camError").classList.add("on"); $("recBtn").disabled = true;
+  }
+}
+
+function setStatus(msg, err = false) { $("status").textContent = msg; $("status").className = "status" + (err ? " err" : ""); }
+function highlight(text) { return esc(text).replace(FILLER_RE, m => `<span class="f">${m}</span>`); }
+
+function startRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { $("captions").innerHTML = '<div class="empty">Live words need Chrome or Edge. Recording still works.</div>'; return; }
+  recognition = new SR();
+  recognition.continuous = true; recognition.interimResults = true; recognition.lang = "en-US";
+  recognition.onresult = (ev) => {
+    let interim = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i];
+      if (r.isFinal) finalText += r[0].transcript.trim() + " "; else interim += r[0].transcript;
+    }
+    $("mFillers").textContent = (finalText.match(FILLER_RE) || []).length;
+    $("captions").innerHTML = highlight(finalText) + '<span class="interim">' + esc(interim) + "</span>";
+    $("captions").scrollTop = 1e9;
+  };
+  recognition.onend = () => { if (recording) { try { recognition.start(); } catch {} } };
+  recognition.onerror = (e) => { if (e.error === "not-allowed" || e.error === "network") $("captions").innerHTML = '<div class="empty">Live words are unavailable (' + e.error + '). Recording still works.</div>'; };
+  recognition.start();
+}
+
+function startSilenceMeter() {
+  audioCtx = new AudioContext();
+  analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024;
+  audioCtx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+  let noiseFloor = 0.01, spokeOnce = false;
+  const tick = () => {
+    analyser.getFloatTimeDomainData(buf);
+    let sum = 0; for (const v of buf) sum += v * v;
+    const rms = Math.sqrt(sum / buf.length), now = performance.now();
+    const speaking = rms > Math.max(0.015, noiseFloor * 2.5);
+    if (!speaking) noiseFloor = noiseFloor * 0.98 + rms * 0.02;
+    if (speaking) {
+      spokeOnce = true; silenceStart = null; pauseCounted = false;
+      $("mSilence").textContent = "0.0s"; $("silenceBox").classList.remove("silent");
+    } else if (spokeOnce) {
+      if (silenceStart === null) silenceStart = now;
+      const s = (now - silenceStart) / 1000;
+      $("mSilence").textContent = s.toFixed(1) + "s";
+      $("silenceBox").classList.toggle("silent", s >= PAUSE_SEC);
+      if (s >= PAUSE_SEC && !pauseCounted) { pauseCounted = true; livePauses++; $("mPauses").textContent = livePauses; }
+    }
+    rafId = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+function pickType(c) { return c.find(t => MediaRecorder.isTypeSupported(t)) || ""; }
+
+function start() {
+  audioChunks = []; videoChunks = []; finalText = ""; livePauses = 0; recording = true;
+  $("mFillers").textContent = 0; $("mPauses").textContent = 0; $("captions").innerHTML = "";
+  $("downloadVideo").classList.add("hidden");
+  audioRec = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { mimeType: pickType(["audio/webm;codecs=opus", "audio/webm", "audio/ogg"]) });
+  audioRec.ondataavailable = e => e.data.size && audioChunks.push(e.data);
+  videoRec = new MediaRecorder(stream, { mimeType: pickType(["video/webm;codecs=vp9,opus", "video/webm"]) });
+  videoRec.ondataavailable = e => e.data.size && videoChunks.push(e.data);
+  audioRec.start(1000); videoRec.start(1000);
+  startRecognition(); startSilenceMeter();
+  t0 = Date.now();
+  timerId = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); $("timer").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, 500);
+  $("recDot").classList.add("on"); $("recBtn").classList.add("recording"); $("recBtn").setAttribute("aria-label", "Stop and analyse");
+  $("dockHint").textContent = "Stop";
+  setStatus("Recording");
+}
+
+async function stop() {
+  recording = false; $("recBtn").disabled = true;
+  const done = (rec) => new Promise(r => { rec.onstop = r; rec.stop(); });
+  await Promise.all([done(audioRec), done(videoRec)]);
+  try { recognition && recognition.stop(); } catch {}
+  cancelAnimationFrame(rafId); audioCtx && audioCtx.close(); clearInterval(timerId);
+  $("recDot").classList.remove("on"); $("recBtn").classList.remove("recording"); $("recBtn").setAttribute("aria-label", "Start recording");
+  $("silenceBox").classList.remove("silent"); $("dockHint").textContent = "Analysing";
+
+  $("downloadVideo").href = URL.createObjectURL(new Blob(videoChunks, { type: "video/webm" }));
+  $("downloadVideo").classList.remove("hidden");
+
+  const form = new FormData();
+  form.append("audio", new Blob(audioChunks, { type: audioRec.mimeType || "audio/webm" }), "audio.webm");
+  form.append("topic", currentTopic());
+  form.append("browser_transcript", finalText);
+  setStatus("Analysing, about a minute");
+  $("loading").classList.add("on");
+  try {
+    const res = await fetch("/api/analyze", { method: "POST", body: form });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.detail || res.statusText);
+    setStatus("Done");
+    sessions.push(body); renderResult(body); renderHistory(); renderLastTime();
+    nextTopic();
+    $("results").scrollIntoView({ behavior: "smooth" });
+  } catch (e) {
+    setStatus("Analysis failed: " + e.message, true);
+  } finally {
+    $("loading").classList.remove("on"); $("recBtn").disabled = false; $("dockHint").textContent = "Record";
+  }
+}
+
+function renderResult(s) {
+  const c = s.coach, st = s.stats;
+  const r = $("results"); r.classList.remove("hidden", "enter"); void r.offsetWidth; r.classList.add("enter");
+  $("rScore").textContent = c.score; $("rRing").style.setProperty("--v", c.score * 10);
+  $("rTopic").textContent = s.topic || "Your session";
+  $("rSummary").textContent = c.summary;
+  const tiles = [["Length", st.duration_sec + "s"], ["Words per min", st.wpm], ["Fillers", st.fillers_total, st.fillers_total > 0], ["Fillers per min", st.fillers_per_min, st.fillers_per_min > 4], ["Pauses", st.pauses_total], ["Long pauses", st.long_pauses]];
+  $("rStats").innerHTML = tiles.map(([k, v, bad]) => `<div class="tile${bad ? " bad" : ""}"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+  const counts = Object.entries(st.filler_counts);
+  $("rChips").innerHTML = counts.length ? counts.map(([w, n]) => `<span class="chip">${esc(w)} ×${n}</span>`).join("") : '<span class="chip" style="background:var(--good-bg);color:var(--good)">No fillers found</span>';
+  $("rProgress").textContent = c.progress_note;
+  $("rTranscript").innerHTML = s.tokens.map(t => t.type === "pause"
+    ? `<span class="p ${t.kind === "long" ? "long" : ""}">${t.duration.toFixed(1)}s</span>`
+    : (t.filler ? `<span class="f">${esc(t.text)}</span>` : esc(t.text))).join(" ");
+  $("rPauseFb").textContent = c.pause_feedback;
+  $("rClean").textContent = c.clean_version;
+  $("rStory").textContent = c.story_version;
+  $("rHabits").innerHTML = c.habits.map(h => `<div class="habit"><b>${esc(h.habit)}</b><q>${esc(h.example)}</q>${esc(h.fix)}</div>`).join("");
+  $("rRewrites").innerHTML = c.rewrites.map(x => `<div class="rw"><div class="b">${esc(x.before)}</div><i class="ph ph-arrow-right"></i><div class="a">${esc(x.after)}</div></div>`).join("");
+  $("rDrill").textContent = c.next_drill;
+}
+
+function renderHistory() {
+  $("navMeta").textContent = sessions.length ? `${sessions.length} session${sessions.length > 1 ? "s" : ""}` : "";
+  if (!sessions.length) return;
+  $("history").innerHTML = sessions.slice().reverse().map(s => `<tr class="click" data-id="${s.id}"><td>${esc(s.date)}</td><td>${esc(s.topic || "-")}</td><td>${s.stats.duration_sec}s</td><td>${s.stats.fillers_per_min}</td><td>${s.stats.wpm}</td><td>${s.stats.long_pauses}</td><td>${s.coach?.score ?? "-"}</td></tr>`).join("");
+  document.querySelectorAll("#history tr.click").forEach(tr => tr.onclick = () => {
+    renderResult(sessions.find(s => s.id === tr.dataset.id)); $("results").scrollIntoView({ behavior: "smooth" });
+  });
+}
+
+function renderLastTime() {
+  const last = sessions[sessions.length - 1];
+  if (!last) { $("prompterBtn2").classList.add("hidden"); return; }
+  $("lastTime").classList.remove("hidden");
+  $("lastTimeBody").innerHTML = `<b>Last time:</b> ${last.stats.fillers_per_min} fillers per minute, ${last.stats.long_pauses} long pause${last.stats.long_pauses === 1 ? "" : "s"}, score ${last.coach.score} of 10. <b>Your drill:</b> ${esc(last.coach.next_drill)}`;
+  $("prompter").textContent = last.coach.story_version;
+  $("prompterBtn").classList.remove("hidden"); $("prompterBtn2").classList.remove("hidden");
+}
+
+function togglePrompter() {
+  const on = $("prompter").classList.toggle("on");
+  $("prompterBtn").innerHTML = `<i class="ph ph-text-align-left"></i>${on ? "Hide story version" : "Last story version"}`;
+}
+
+$("recBtn").onclick = () => recording ? stop() : start();
+$("shuffleBtn").onclick = nextTopic;
+$("prompterBtn").onclick = togglePrompter;
+$("prompterBtn2").onclick = togglePrompter;
+$("topicText").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); e.target.blur(); } });
+
+(async () => {
+  nextTopic();
+  // Load history first: the camera prompt can stay open for a while and must not block it.
+  try { sessions = await (await fetch("/api/sessions")).json(); renderHistory(); renderLastTime(); } catch {}
+  await initCamera();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Python / env
+.venv/
+__pycache__/
+*.pyc
+
+# Private runtime data (accounts DB, signing key, sessions, speaker files)
+speech_coach/data/
+
+# Local tool logs
+.playwright-mcp/
+
+.env

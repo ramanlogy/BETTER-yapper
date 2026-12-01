@@ -1,0 +1,7 @@
+anthropic>=2.15
+fastapi
+uvicorn[standard]
+python-multipart
+faster-whisper
+yt-dlp[default]
+numpy

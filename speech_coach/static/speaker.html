@@ -73,10 +73,10 @@
     --line: rgba(255,255,255,.10); --accent: #2f8cff; --accent-soft: rgba(47,140,255,.18); --pause: #ffd060; --pause-bg: rgba(255,204,0,.16);
     --good: #4cd17b; --good-bg: rgba(48,209,88,.16); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 24px 60px rgba(0,0,0,.5); color-scheme: dark; }
   body:not(.compact) .hero { position: relative; isolation: isolate; min-height: 0; padding: clamp(40px, 9vh, 104px) 0 0; gap: 32px; }
-  body:not(.compact) .hero::before { content: ""; position: absolute; z-index: -1; left: 50%; top: 52%; width: min(1500px, 140vw); height: 900px; transform: translateX(-50%); pointer-events: none;
+  body:not(.compact) .hero::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 48%; height: 900px; pointer-events: none;
     background: radial-gradient(40% 45% at 30% 50%, rgba(120, 80, 255, .38), transparent 70%), radial-gradient(38% 42% at 70% 45%, rgba(47, 140, 255, .36), transparent 70%),
-      radial-gradient(30% 35% at 52% 70%, rgba(255, 92, 138, .26), transparent 70%); filter: blur(30px); }
-  body:not(.compact) .hero h1 { font-size: clamp(44px, 7.4vw, 96px); font-weight: 700; letter-spacing: -.055em; line-height: .98; max-width: 13ch; margin: 0 auto; }
+      radial-gradient(30% 35% at 52% 70%, rgba(255, 92, 138, .26), transparent 70%); }
+  body:not(.compact) .hero h1 { font-size: clamp(44px, 7.4vw, 96px); font-weight: 700; letter-spacing: -.055em; line-height: 1; max-width: 15ch; margin: 0 auto; text-wrap: balance; }
   body:not(.compact) .hero .sub-copy { margin-top: 22px; font-size: clamp(17px, 1.7vw, 22px); }
   body:not(.compact) .search { max-width: 640px; }
   body:not(.compact) .search > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -89,7 +89,7 @@
   body:not(.compact) .field input { background: rgba(255,255,255,.06); }
   .eyebrow { display: inline-flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; font-size: 14px; color: var(--ink-2);
     background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); margin-bottom: 26px; }
-  .eyebrow .tag { background: linear-gradient(90deg, #7a5cff, #2f8cff); color: #fff; font-weight: 600; font-size: 12px; padding: 3px 10px; border-radius: 999px; }
+  .eyebrow .tag { background: linear-gradient(90deg, #7a5cff, #2f8cff); color: #fff; font-weight: 600; font-size: 12px; padding: 3px 10px; border-radius: 999px; white-space: nowrap; flex: none; }
   .eyebrow:hover { background: rgba(255,255,255,.09); }
   .eyebrow i { transition: transform .2s ease; } .eyebrow:hover i { transform: translateX(3px); }
   body:not(.compact) .recent button { background: rgba(255,255,255,.05); }
@@ -113,14 +113,12 @@
   .walk-panel { display: none; align-content: start; gap: 14px; }
   .walk-panel.on { display: grid; animation: rise .45s cubic-bezier(.16,1,.3,1); }
   .walk-panel .line-big { font-size: clamp(20px, 2.2vw, 28px); min-height: 0; }
-  .walk-panel .line-big .w { color: var(--ink); }
+  .walk-panel .static .w { color: var(--ink); }
   .walk-panel .k { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0; }
   .walk-panel .rhythm { margin-top: 0; }
   .walk-panel .tiles { grid-template-columns: repeat(2, 1fr); grid-column: auto; }
   .walk-panel .tile b { font-size: 22px; }
   .walk-panel .tile span { font-size: 13px; color: var(--muted); }
-  .kar .w { animation: kar 6s infinite steps(1); }
-  @keyframes kar { 0% { color: var(--muted); } }
   .walk-score { display: flex; gap: 18px; align-items: center; }
   .walk-score .score-ring { width: 96px; height: 96px; flex: none; } .walk-score .score-ring div { width: 78px; height: 78px; font-size: 28px; }
   .walk-score .score-ring small { margin-top: -12px; font-size: 11px; }
@@ -129,9 +127,10 @@
     body:not(.compact) .hero { padding-top: 32px; gap: 24px; }
     .walk-body { grid-template-columns: minmax(0, 1fr); padding: 14px; min-height: 0; }
     .walk-bar .addr { display: none; }
+    .eyebrow { white-space: normal; text-align: left; max-width: 100%; font-size: 13px; margin-bottom: 20px; }
     .walk-tabs button { font-size: 14px; padding: 8px 12px; }
   }
-  @media (prefers-reduced-motion: reduce) { .kar .w { animation: none; } .walk-panel.on { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .walk-panel.on { animation: none; } }
 
   ::view-transition-group(*) { animation-duration: .5s; animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
   @media (prefers-reduced-motion: reduce) { ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
@@ -278,6 +277,7 @@
 <main>
   <section class="hero" id="hero">
     <div>
+      <button type="button" class="eyebrow" id="eyebrowBtn"><span class="tag">Try it</span>Steve Jobs at Stanford, analysed in seconds<i class="ph ph-arrow-right"></i></button>
       <h1>Speak like the speakers you admire</h1>
       <p class="sub-copy">Paste a talk from YouTube. See every pause and every stressed word, then practise it line by line.</p>
     </div>
@@ -305,6 +305,38 @@
     <div class="recent" id="recent">
       <p class="label">Try</p>
       <button type="button" id="exampleBtn"><i class="ph ph-play-circle"></i>Steve Jobs at Stanford</button>
+    </div>
+    <div class="walk" aria-label="Product walkthrough">
+      <div class="walk-tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-tab="0"><i class="ph ph-play-circle"></i>Watch</button>
+        <button role="tab" aria-selected="false" data-tab="1"><i class="ph ph-waveform"></i>Stress and pauses</button>
+        <button role="tab" aria-selected="false" data-tab="2"><i class="ph ph-microphone"></i>Practise</button>
+      </div>
+      <div class="walk-win" aria-hidden="true">
+        <div class="walk-bar"><span class="d"></span><span class="d"></span><span class="d"></span><span class="addr">betteryapper · Steve Jobs at Stanford</span></div>
+        <div class="walk-body">
+          <div class="walk-video"><div class="person"></div><span class="pill glass play"><i class="ph-fill ph-play"></i>1:12</span><div class="cap" id="walkCap">You can't connect the dots looking forward</div></div>
+          <div>
+            <div class="walk-panel on" data-panel="0">
+              <p class="k">Line 14 of 48</p>
+              <div class="line-big" id="walkKar"><span class="w">You</span> <span class="w e1">can't</span> <span class="w e2">connect</span> <span class="w">the</span> <span class="w e2">dots</span> <span class="pz">0.6s</span> <span class="w">looking</span> <span class="w e1">forward.</span></div>
+              <div class="tiles"><div class="tile"><b>142</b><span>Words per minute</span></div><div class="tile"><b>0.7s</b><span>Average pause</span></div></div>
+            </div>
+            <div class="walk-panel" data-panel="1">
+              <p class="k">Every stress and pause, measured</p>
+              <div class="line-big static"><span class="w">You</span> <span class="w e1">can't</span> <span class="w e2">connect</span> <span class="w">the</span> <span class="w e2">dots</span> <span class="pz">0.6s</span> <span class="w">looking</span> <span class="w e1">forward.</span></div>
+              <div class="rhythm"><span style="flex:.08;height:40%;margin:0 1px"></span><span class="e1" style="flex:.1;height:70%;margin:0 1px"></span><span class="e2" style="flex:.16;height:100%;margin:0 1px"></span><span style="flex:.06;height:35%;margin:0 1px"></span><span class="e2" style="flex:.14;height:95%;margin:0 1px"></span><span class="gap" style="flex:.18"></span><span style="flex:.12;height:50%;margin:0 1px"></span><span class="e1" style="flex:.14;height:72%;margin:0 1px"></span></div>
+              <div class="legend" style="margin:0"><span><span class="w e2">Strong</span> stress</span><span><span class="w e1">Light</span> stress</span><span><span class="pz" style="font-size:12px">0.6s</span> pause</span></div>
+            </div>
+            <div class="walk-panel" data-panel="2">
+              <p class="k">Your try, scored</p>
+              <div class="walk-score"><div class="score-ring" style="--v:86"><div><span>86</span><small>of 100</small></div></div>
+                <div class="tiles"><div class="tile"><b>3/3</b><span>Stresses matched</span></div><div class="tile"><b>1/1</b><span>Pauses matched</span></div></div></div>
+              <ul class="tips" style="margin:0"><li><i class="ph ph-arrow-right"></i>Hold the pause after "dots" a little longer.</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -827,6 +859,24 @@ $("loadForm").onsubmit = (e) => { e.preventDefault(); if (!$("loadBtn").disabled
 // Pasting a YouTube link starts right away
 $("url").addEventListener("paste", () => setTimeout(() => { if (/youtu\.?be/.test($("url").value) && !$("loadBtn").disabled) submitLink(); }, 0));
 $("exampleBtn").onclick = () => { $("url").value = "https://www.youtube.com/watch?v=UF8uR6Z6KLc"; submitLink(); };
+$("eyebrowBtn").onclick = () => $("exampleBtn").onclick();
+
+/* Landing walkthrough: tabs rotate by themselves until the visitor picks one; the Watch tab plays a karaoke line */
+(function walkthrough() {
+  const tabs = [...document.querySelectorAll(".walk-tabs [data-tab]")], panels = [...document.querySelectorAll(".walk-panel")];
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let tab = 0, auto = !still, beat = 0;
+  const pick = (i) => { tab = i; tabs.forEach((b, j) => b.setAttribute("aria-selected", j === i)); panels.forEach((p, j) => p.classList.toggle("on", j === i)); beat = 0; };
+  tabs.forEach(b => b.onclick = () => { auto = false; pick(+b.dataset.tab); });
+  const words = [...$("walkKar").querySelectorAll(".w")];
+  if (still) { words.forEach(w => w.classList.add("past")); return; }
+  setInterval(() => {
+    if (document.body.classList.contains("compact")) return;
+    beat++;
+    if (tab === 0) { const k = beat % (words.length + 3); words.forEach((w, j) => { w.classList.toggle("past", j < k); w.classList.toggle("now", j === k); }); }
+    if (auto && beat >= 14) pick((tab + 1) % tabs.length);
+  }, 420);
+})();
 $("listenBtn").onclick = () => playLines(sel.from, sel.to, false);
 $("loopBtn").onclick = () => { const on = !$("loopBtn").classList.contains("on"); $("loopBtn").classList.toggle("on", on); if (on) playLines(sel.from, sel.to, true); else { looping = false; } };
 $("addBtn").onclick = () => { if (sel.to < data.lines.length - 1) openPractice(sel.from, sel.to + 1); };

@@ -162,6 +162,13 @@ def add_usage(user_id: int, kind: str) -> None:
                     (user_id, _today(), kind))
 
 
+def remove_usage(user_id: int, kind: str) -> None:
+    """Give a use back, for example when a new talk failed to load."""
+    with db() as con:
+        con.execute("UPDATE usage SET count = MAX(0, count - 1) WHERE user_id=? AND day=? AND kind=?",
+                    (user_id, _today(), kind))
+
+
 def limit_for(user: dict, kind: str) -> int | None:
     if is_pro(user):
         return None

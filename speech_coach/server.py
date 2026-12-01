@@ -596,7 +596,7 @@ def write_guide(job: dict, result: dict, cached: Path) -> None:
     cached.write_text(json.dumps(result))
 
 
-def speaker_job(job: dict, url: str, start: float | None, end: float | None) -> None:
+def speaker_job(job: dict, url: str, start: float | None, end: float | None, charged_user: int | None = None) -> None:
     import threading
     import speaker
     try:
@@ -657,6 +657,8 @@ def speaker_job(job: dict, url: str, start: float | None, end: float | None) -> 
         threading.Thread(target=write_guide, args=(job, result, cached), daemon=True).start()
     except Exception as e:
         job.update(status="error", error=str(e))
+        if charged_user:
+            accounts.remove_usage(charged_user, "talks")  # a failed talk does not use up the free limit
 
 
 @app.get("/speaker")
@@ -677,14 +679,16 @@ def speaker_load(body: dict, request: Request):
     # Talks already analysed are free for everyone; a new one needs an account and counts toward the daily limit
     s0 = int(max(0.0, start or 0.0))
     cached = [f for f in SPEAKERS.glob(f"{vid}_{s0}_*.json") if end is None or f.stem.endswith(f"_{int(end)}")]
+    charged = None
     if not cached:
         user = require_user(request)
         check_limit(user, "talks")
         accounts.add_usage(user["id"], "talks")
+        charged = user["id"]
     job_id = uuid.uuid4().hex[:8]
     JOBS[job_id] = {"status": "running", "step": "Starting", "progress": 0}
     import threading
-    threading.Thread(target=speaker_job, args=(JOBS[job_id], url, start, end), daemon=True).start()
+    threading.Thread(target=speaker_job, args=(JOBS[job_id], url, start, end, charged), daemon=True).start()
     return {"job_id": job_id}
 
 
